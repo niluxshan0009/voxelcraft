@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoxelCraft — By Nilukshan</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+  <!-- 3D canvas is injected here -->
+  <div id="game"></div>
+
+  <!-- Screen overlays -->
+  <div id="underwater"></div>
+  <div id="damage-flash"></div>
+  <div id="rewind-overlay" class="hidden">⏪ REWINDING TIME (-5.0s)...</div>
+  <div id="mutant-vision" class="hidden"></div>
+
+  <!-- Realistic Sniper Rifle Scope Overlay (Right-Click / V with Sniper) -->
+  <div id="sniper-scope">
+    <div class="scope-circle">
+      <div class="scope-line-h"></div>
+      <div class="scope-line-v"></div>
+      <div class="scope-ticks-h"></div>
+      <div class="scope-ticks-v"></div>
+      <div class="scope-dot"></div>
+    </div>
+  </div>
+
+  <!-- Skyrim / PUBG Top Compass & Landmark Radar Bar -->
+  <div id="compass-bar">
+    <canvas id="compass-canvas" width="460" height="40"></canvas>
+  </div>
+  <div id="minigame-banner" class="hidden"></div>
+  <div id="discovery-banner"></div>
+
+  <!-- Sleek Radial Emote & Dance Wheel (Press B) -->
+  <div id="emote-wheel" class="hidden">
+    <div class="emote-card">
+      <h3>🕺 3D Emotes &amp; Dances (Synced)</h3>
+      <p>Click an emote or press <kbd>1</kbd>–<kbd>5</kbd> (<kbd>B</kbd> / <kbd>Esc</kbd> to close)</p>
+      <div class="emote-grid">
+        <button data-emote="dance"><span>💃</span><strong>1. Party Dance</strong></button>
+        <button data-emote="wave"><span>👋</span><strong>2. Friendly Wave</strong></button>
+        <button data-emote="backflip"><span>🤸</span><strong>3. 360° Backflip</strong></button>
+        <button data-emote="victory"><span>🏆</span><strong>4. Victory Fist-Pump</strong></button>
+        <button data-emote="laugh"><span>😂</span><strong>5. Belly Laugh</strong></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Multiplayer Scoreboard (Hold Tab) -->
+  <div id="scoreboard-modal" class="hidden">
+    <div class="scoreboard-card">
+      <h3>🏆 VoxelCraft — Live Multiplayer Scoreboard &amp; Voice</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Player</th>
+            <th>Role</th>
+            <th>Kills</th>
+            <th>Deaths</th>
+            <th>K/D</th>
+            <th>Ping</th>
+            <th>Voice</th>
+          </tr>
+        </thead>
+        <tbody id="scoreboard-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Central Game Modes Selector Hub Modal (Accessible from Menu or O key) -->
+  <div id="modes-modal" class="hidden">
+    <div class="modes-hub-window">
+      <div class="modes-hub-header">
+        <div>
+          <h2>🎮 VoxelCraft — Central Game Modes Hub</h2>
+          <p>Play Solo or Synced with 2–6 Friends in PeerJS Multiplayer (Host selects &amp; broadcasts mode)</p>
+        </div>
+        <button id="close-modes-btn">✕ Close [O]</button>
+      </div>
+      <div class="modes-grid">
+        <div class="mode-card">
+          <div class="mode-icon">🌍</div>
+          <h4>Free Roam (Infinite World)</h4>
+          <p>Explore endless biomes, fly Helicopters &amp; Airplanes, build freely, and discover landmarks.</p>
+          <button data-launch-mode="freeroam" class="mode-launch-btn">Launch Mode</button>
+        </div>
+        <div class="mode-card special">
+          <div class="mode-icon">🌿</div>
+          <h4>Peaceful Builder (No Guns)</h4>
+          <p>100% gun-free &amp; monster-free! Build with 90+ blocks, flowing Minecraft water &amp; waterfalls, 360° lighting, and friendly animals.</p>
+          <button data-launch-mode="peaceful" class="mode-launch-btn">Launch Mode</button>
+        </div>
+        <div class="mode-card">
+          <div class="mode-icon">🎯</div>
+          <h4>Tactical Mission Arena</h4>
+          <p>Infiltrate the fortified compound at (75, 75), use 1-block secret vents, steal 3 Intel cases &amp; extract!
+          </p>
+          <button data-launch-mode="tactical" class="mode-launch-btn">Launch Mode</button>
+        </div>
+        <div class="mode-card special">
+          <div class="mode-icon">🎭</div>
+          <h4>Mode 1: Prop Hunt</h4>
+          <p>Morph into a 3D Chair, Crate, Barrel, Bush, TV, Tree or Chicken with <kbd>E</kbd>! Lock rotation with
+            <kbd>Q</kbd>. Hunter takes -15 HP on wrong shots!</p>
+          <button data-launch-mode="prophunt" class="mode-launch-btn">Launch Mode</button>
+        </div>
+        <div class="mode-card special">
+          <div class="mode-icon">🌀</div>
+          <h4>Mode 2: Portal &amp; Time-Rewind</h4>
+          <p>Shoot linked Blue (<kbd>L-Click</kbd>) &amp; Orange (<kbd>R-Click</kbd>) 3D Portals that preserve momentum,
+            plus press <kbd>X</kbd> to rewind time 5 seconds!</p>
+          <button data-launch-mode="portal" class="mode-launch-btn">Launch Mode</button>
+        </div>
+        <div class="mode-card special">
+          <div class="mode-icon">🤖</div>
+          <h4>Mode 3: Titan Mech Drop Arena</h4>
+          <p>Press <kbd>G</kbd> to drop a Giant 3D Combat Mech from orbit! Pilot with <kbd>F</kbd> (Twin Gatlings,
+            6-Rocket Salvo, Smash Blocks) or ride shoulders!</p>
+          <button data-launch-mode="mech" class="mode-launch-btn">Launch Mode</button>
+        </div>
+        <div class="mode-card special">
+          <div class="mode-icon">💰</div>
+          <h4>Mode 4: Bank Vault Heist</h4>
+          <p>4-Stage Co-op Heist at (-75, -75): Hack Generator (<kbd>E</kbd>) to shut off Red Lasers, Drill Vault Door,
+            Grab 3 Gold Bags &amp; Escape by Chopper!</p>
+          <button data-launch-mode="heist" class="mode-launch-btn">Launch Mode</button>
+        </div>
+        <div class="mode-card special">
+          <div class="mode-icon">☣️</div>
+          <h4>Mode 5: Virus Infection Survival</h4>
+          <p>Abandoned City night outbreak! Alpha Super Mutant has 1.5× speed, super-leap, green Night-Vision &amp; claw
+            swipe; infected survivors turn!</p>
+          <button data-launch-mode="infection" class="mode-launch-btn">Launch Mode</button>
+        </div>
+        <div class="mode-card special">
+          <div class="mode-icon">🌌</div>
+          <h4>Mode 6: Shadow Dimension &amp; Mythics</h4>
+          <p>Warp into a 0.4× Low-Gravity dimension with floating shards &amp; Shadow Wraith Boss! Unlocks Mythic
+            <strong>Plasma Railgun</strong> &amp; <strong>Energy Katana</strong>!</p>
+          <button data-launch-mode="shadow" class="mode-launch-btn">Launch Mode</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic 4-tick Crosshair & Hit Marker -->
+  <div id="crosshair">
+    <span class="ch-top"></span>
+    <span class="ch-bottom"></span>
+    <span class="ch-left"></span>
+    <span class="ch-right"></span>
+    <span class="ch-dot"></span>
+  </div>
+  <div id="hit-marker"></div>
+
+  <!-- HUD -->
+  <div id="fps-badge" title="Live FPS Counter (Toggle in Esc Menu)">⚡ 60 FPS • FAST • 100%</div>
+  <div id="debug"></div>
+  <div id="mission-hud" class="hidden"></div>
+  <div id="mp-status-pill">🌐 Solo Mode (Esc → Multiplayer)</div>
+  <div id="voice-hud-pill">🎙️ Voice Off [N to Enable]</div>
+  <div id="build-mode-pill" title="Click or press K to toggle Build Mode vs Combat Mode">🔫 COMBAT MODE [K] • Block Menu [I]</div>
+  <canvas id="minimap" width="160" height="160"></canvas>
+  <div id="toast"></div>
+  <div id="prompt-pill"></div>
+  <div id="block-name"></div>
+
+  <!-- Minecraft-Style In-Game Multiplayer Text Chat Box (Press T) -->
+  <div id="chat-container" class="visible">
+    <div id="chat-messages"></div>
+    <div id="chat-input-row" class="hidden">
+      <input id="chat-input" type="text" maxlength="140" placeholder="Type message and press Enter (Esc to close)..."
+        autocomplete="off" />
+      <button id="chat-send-btn">Send</button>
+    </div>
+  </div>
+
+  <!-- Subtle Gameplay Creator Watermark -->
+  <div id="watermark">VoxelCraft • Made by Nilukshan</div>
+
+  <!-- Health, Hunger, Meat/Grenades & Ammo status bar -->
+  <div id="status-bar">
+    <div class="vitals-group">
+      <div id="hp-bar" class="vital-bar">
+        <div id="hp-fill"></div>
+        <span id="hp-text">❤️ 100 / 100</span>
+      </div>
+      <div id="hunger-bar" class="vital-bar">
+        <div id="hunger-fill"></div>
+        <span id="hunger-text">🍖 100 / 100</span>
+      </div>
+      <div id="oxygen-bar" class="vital-bar oxygen-bar hidden">
+        <div id="oxygen-fill"></div>
+        <span id="oxygen-text">🫧 100%</span>
+      </div>
+    </div>
+    <div class="combat-group">
+      <div id="items-box">
+        <span id="items-text">🍖2 🥩1 [H] • 💣4 [Q]</span>
+      </div>
+      <div id="ammo-box">
+        <span id="ammo-text">🔫 Assault Rifle: 30 / 150 [R]</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6 Weapon Slots (1-6) + Building Block Slots (7-9 / B) -->
+  <div id="hotbar"></div>
+
+  <!-- Full-Screen GPS Explorer Map Modal (Toggle with M) -->
+  <div id="fullmap-modal" class="hidden">
+    <div class="map-window">
+      <div class="map-header">
+        <h2>🛰️ Infinite World GPS &amp; Landmark Radar</h2>
+        <span id="gps-coords">GPS: X 0, Y 18, Z 10 | Click any landmark to set 3D Sky Waypoint</span>
+        <div class="map-btns">
+          <button id="clear-waypoint-btn">Clear Waypoint</button>
+          <button id="close-map-btn">Close [M]</button>
+        </div>
+      </div>
+      <canvas id="fullmap-canvas" width="512" height="512"></canvas>
+      <div class="map-legend">
+        <span><i style="background:#44ff88"></i> 🏠 Player Home (0,0)</span>
+        <span><i style="background:#44d4ff"></i> 🚁 Helipad / Runway</span>
+        <span><i style="background:#ff4477"></i> 🎯 Tactical Mission Arena</span>
+        <span><i style="background:#ff9933"></i> 🏙️ Abandoned City</span>
+        <span><i style="background:#33ffff"></i> 🛸 UFO Crash Site</span>
+        <span><i style="background:#ffcc33"></i> 🔺 Ancient Pyramid</span>
+        <span><i style="background:#77ffbb"></i> 🏝️ Floating Sky Island</span>
+        <span><i style="background:#a0b4c8"></i> 🛡️ Military Bunker</span>
+        <span><i style="background:#d088ff"></i> 🏰 Fortress</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minecraft-Style 90+ Block Inventory & Selector Menu (Press I) -->
+  <div id="block-inventory-modal" class="hidden">
+    <div class="block-inv-window">
+      <div class="block-inv-header">
+        <div>
+          <h2>🧱 VoxelCraft — Minecraft-Style Block Inventory &amp; Builder Catalog</h2>
+          <p>Click a block then click any slot <kbd>1</kbd>–<kbd>9</kbd> below (or Drag &amp; Drop / Double-Click to Equip &amp; Build!)</p>
+        </div>
+        <div class="block-inv-header-right">
+          <span id="block-count-badge" class="block-count-badge">91 / 91 Blocks</span>
+          <button id="close-blocks-btn">✕ Close [I]</button>
+        </div>
+      </div>
+
+      <div class="block-inv-toolbar">
+        <div id="block-category-tabs" class="block-category-tabs"></div>
+        <input id="block-search-input" type="text" placeholder="🔍 Search 90+ blocks by name or category (e.g. Diamond, Wool, TNT, Glass)..." autocomplete="off" />
+      </div>
+
+      <div id="block-catalog-grid" class="block-catalog-grid"></div>
+
+      <div class="block-inv-footer">
+        <div class="block-inv-footer-label">🧱 Your 9-Slot Custom Build Hotbar (Press <kbd>K</kbd> in-game to toggle Build Mode, then <kbd>1</kbd>–<kbd>9</kbd> or Scroll Wheel):</div>
+        <div id="block-modal-hotbar" class="block-modal-hotbar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- High-Capacity IndexedDB Worlds Save / Load / Export / Import Modal -->
+  <div id="worlds-modal" class="hidden">
+    <div class="worlds-window">
+      <div class="worlds-header">
+        <div>
+          <h2>💾 VoxelCraft — Saved Worlds Manager (IndexedDB + Backup Files)</h2>
+          <p>Every placed or broken block saves with 100% accuracy and syncs across PeerJS Multiplayer!</p>
+        </div>
+        <button id="close-worlds-btn">✕ Close</button>
+      </div>
+
+      <div class="worlds-create-bar">
+        <input id="world-name-input" type="text" maxlength="32" value="Nilukshan World" placeholder="Enter World Name (e.g. Nilukshan City)" />
+        <button id="quick-save-modal-btn" class="mp-accent">💾 Quick Save Current [Ctrl+S]</button>
+        <button id="create-world-save-btn">➕ Save as New World Slot</button>
+      </div>
+
+      <div class="worlds-backup-bar">
+        <button id="export-world-btn">⬇️ Export Backup File (.voxelworld.json)</button>
+        <button id="import-world-btn">⬆️ Import Backup File (.voxelworld.json)</button>
+        <input id="import-world-file" type="file" accept=".json,.voxelworld.json" class="hidden" />
+      </div>
+
+      <div id="worlds-list-container" class="worlds-list-container"></div>
+    </div>
+  </div>
+
+  <!-- In-Game Complete Controls & Keybindings Guide Viewer Modal (Press F1) -->
+  <div id="controls-modal" class="hidden">
+    <div class="controls-guide-window">
+      <div class="worlds-header">
+        <div>
+          <h2>⌨️ VoxelCraft — Complete Controls &amp; Keybindings Guide</h2>
+          <p>100% Audited Keyboard &amp; Mouse Shortcuts • Created by <strong>Nilukshan</strong></p>
+        </div>
+        <div class="block-inv-header-right">
+          <a href="VoxelCraft_Controls_Guide.pdf" download="VoxelCraft_Controls_Guide.pdf" target="_blank" class="pdf-download-btn">📄 Open / Download PDF Guide</a>
+          <button id="close-controls-btn">✕ Close [F1]</button>
+        </div>
+      </div>
+
+      <input id="controls-search-input" type="text" placeholder="🔍 Filter controls by keyword (e.g. water, build, mech, voice, portal, save)..." autocomplete="off" />
+
+      <div class="controls-guide-grid">
+        <div class="ctrl-cat-box">
+          <h4>🏃 1. Movement, Swimming &amp; Survival</h4>
+          <table class="ctrl-table"><tbody>
+            <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>Move / Swim / Glide Parachute</td></tr>
+            <tr><td><kbd>Shift</kbd> / <kbd>Ctrl</kbd> or <kbd>C</kbd></td><td>Sprint (FOV boost) or Dive / Stealth Crouch (1-block vents)</td></tr>
+            <tr><td><kbd>Space</kbd> / <kbd>Space×2</kbd></td><td>Jump, Swim Up, Parachute, Jetpack / Creative Flight</td></tr>
+            <tr><td><kbd>L</kbd> / <kbd>H</kbd> / <kbd>Y</kbd></td><td>360° Shadow Flashlight / Eat Meat / Skip +1 Hour</td></tr>
+          </tbody></table>
+        </div>
+        <div class="ctrl-cat-box">
+          <h4>🔫 2. Combat, Guns, Mythics &amp; Gadgets</h4>
+          <table class="ctrl-table"><tbody>
+            <tr><td><kbd>Left-Click</kbd> / <kbd>Right-Click</kbd> or <kbd>V</kbd></td><td>Shoot or Slash / ADS Scope, Detonate C4, Katana Dash</td></tr>
+            <tr><td><kbd>1</kbd>–<kbd>4</kbd> / <kbd>R</kbd></td><td>Pistol, SMG, Assault Rifle, Shotgun / Reload Magazine</td></tr>
+            <tr><td><kbd>5</kbd> / <kbd>6</kbd></td><td>Sniper, Golden Sniper, Railgun / RPG, Minigun, Katana</td></tr>
+            <tr><td><kbd>8</kbd> / <kbd>9</kbd> / <kbd>Q</kbd></td><td>Sticky C4 &amp; Portal Gun / Grappling Hook / Frag Grenade</td></tr>
+          </tbody></table>
+        </div>
+        <div class="ctrl-cat-box">
+          <h4>🧱 3. Build Mode (K) &amp; 90+ Blocks (I)</h4>
+          <table class="ctrl-table"><tbody>
+            <tr><td><kbd>K</kbd> / <kbd>I</kbd></td><td>Toggle 🧱 Build vs 🔫 Combat Mode / Open 91-Block Catalog</td></tr>
+            <tr><td><kbd>1</kbd>–<kbd>9</kbd> / <kbd>Scroll Wheel</kbd></td><td>Select Slots 1–9 of Custom Build Hotbar (in Build Mode)</td></tr>
+            <tr><td><kbd>Right-Click</kbd> / <kbd>Left-Click</kbd></td><td>Place Block (or Flowing Water Level 8) / Break or Ignite TNT</td></tr>
+            <tr><td><kbd>Middle-Click</kbd></td><td>Authentic Minecraft "Pick Block" into Active Slot</td></tr>
+          </tbody></table>
+        </div>
+        <div class="ctrl-cat-box">
+          <h4>🚁 4. Aircraft &amp; Giant Titan Mech</h4>
+          <table class="ctrl-table"><tbody>
+            <tr><td><kbd>F</kbd> / <kbd>C</kbd></td><td>Pilot or Ride Passenger in Aircraft &amp; Mech / Toggle Camera</td></tr>
+            <tr><td><kbd>W</kbd><kbd>S</kbd> <kbd>A</kbd><kbd>D</kbd> <kbd>Space</kbd><kbd>Shift</kbd></td><td>Aircraft Pitch &amp; Throttle / Turn / Ascend &amp; Descend</td></tr>
+            <tr><td><kbd>G</kbd> (In Mech Mode)</td><td>Call Giant 3D Titan Combat Mech Drop from Orbit</td></tr>
+            <tr><td><kbd>L-Click</kbd> / <kbd>R-Click</kbd> / <kbd>Space</kbd></td><td>Mech Twin Gatling / 6-Rocket Shoulder Salvo / Thruster Dash</td></tr>
+          </tbody></table>
+        </div>
+        <div class="ctrl-cat-box">
+          <h4>🎮 5. Game Modes Hub (O) &amp; Abilities</h4>
+          <table class="ctrl-table"><tbody>
+            <tr><td><kbd>O</kbd></td><td>Open Central Game Modes Hub (9 Modes incl. 🌿 Peaceful)</td></tr>
+            <tr><td><kbd>E</kbd> / <kbd>Q</kbd> (Prop Hunt)</td><td>Morph into 3D Prop Disguise / Lock Prop Rotation</td></tr>
+            <tr><td><kbd>L-Click</kbd> / <kbd>R-Click</kbd> / <kbd>X</kbd></td><td>Blue Portal / Orange Portal / 5-Second Time-Rewind</td></tr>
+            <tr><td><kbd>E</kbd> / <kbd>F</kbd> (Heist &amp; Raid)</td><td>Hack Generator, Drill Vault, Grab Gold Bags, Steal Intel</td></tr>
+          </tbody></table>
+        </div>
+        <div class="ctrl-cat-box">
+          <h4>🌐 6. Multiplayer, Voice Radio &amp; System</h4>
+          <table class="ctrl-table"><tbody>
+            <tr><td><kbd>N</kbd> / <kbd>P</kbd> / <kbd>Alt</kbd> (Hold)</td><td>Mic Mute / Toggle 3D Proximity vs Team Radio / Push-to-Talk</td></tr>
+            <tr><td><kbd>T</kbd> / <kbd>Tab</kbd> / <kbd>B</kbd> / <kbd>Z</kbd></td><td>Text Chat / Scoreboard &amp; Mute / 3D Emotes / Tactical Ping</td></tr>
+            <tr><td><kbd>M</kbd> / <kbd>Ctrl+S</kbd> / <kbd>F1</kbd></td><td>Full GPS Map &amp; Sky Waypoint / Quick Save World / Controls Guide</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Official Nilukshan Creator Credits Popup Modal -->
+  <div id="credits-modal" class="hidden">
+    <div class="credits-window">
+      <h2>🏆 VoxelCraft — Official Credits</h2>
+      <p class="credits-badge">Created &amp; Engineered by <strong>Nilukshan</strong></p>
+      <div class="credits-list">
+        <div><span>Lead Developer &amp; Designer</span><strong>Nilukshan</strong></div>
+        <div><span>Release Year</span><strong>2026</strong></div>
+        <div><span>3D Graphics &amp; Shaders</span><strong>Three.js (WebGL) • 64×64 Procedural Bump Atlas</strong></div>
+        <div><span>World Engine</span><strong>Infinite Deterministic 16×16 Chunk Streamer</strong></div>
+        <div><span>Audio Engine</span><strong>Synthesized Web Audio API (Zero External Assets)</strong></div>
+      </div>
+      <p class="credits-note">Look for "NILUKSHAN" creator plaques inside the Player Home, painted on the Helicopter
+        &amp; Airplane, and atop the Abandoned City skyscraper!</p>
+      <button id="close-credits-btn" class="primary">Back to Menu</button>
+    </div>
+  </div>
+
+  <!-- Start / pause overlay -->
+  <div id="overlay">
+    <div class="panel">
+      <h1 id="overlay-title">VoxelCraft</h1>
+      <div class="creator-badge">✨ Created by <strong>Nilukshan</strong></div>
+      <p class="subtitle" id="overlay-subtitle">Infinite Open World • Mysterious Landmarks • 6 Guns &amp; RPG • Aircraft
+      </p>
+
+      <div class="menu-actions">
+        <div class="top-play-row">
+          <button id="play-btn" class="primary">Click to Play</button>
+          <button id="open-modes-btn" class="modes-hub-btn">🎮 Game Modes Hub (6 Special Modes!) [O]</button>
+        </div>
+        <button id="continue-world-btn" class="continue-world-btn hidden">▶️ Continue Last World</button>
+
+        <!-- Peer-to-Peer Online Multiplayer & 3D Proximity Voice Chat Panel (PeerJS WebRTC) -->
+        <div class="mp-panel">
+          <div class="mp-header">
+            <span>🌐 1-Click Public Online Matchmaking &amp; Private Room Codes</span>
+          </div>
+          <!-- 1-Click Public Online Matchmaking Row (No Room Code Needed!) -->
+          <div class="mp-quick-online-row">
+            <button id="mp-quick-freeroam-btn" class="mp-online-primary">🌐 Online — Free Roam (Quick Play)</button>
+            <button id="mp-quick-peaceful-btn" class="mp-online-peaceful">🌿 Online — Peaceful Builder (No Guns)</button>
+          </div>
+          <div class="mp-row">
+            <label for="mp-name-input">👤 Name:</label>
+            <input id="mp-name-input" type="text" maxlength="18" value="Nilukshan" placeholder="Your Name" />
+            <button id="mp-host-btn" class="mp-accent">📡 Host Private Room</button>
+          </div>
+          <div class="mp-row">
+            <input id="mp-join-input" type="text" maxlength="10" placeholder="Enter Room Code (e.g. VC-4821)" />
+            <button id="mp-join-btn">🔗 Join Room</button>
+          </div>
+          <div id="mp-room-box" class="mp-room-box hidden">
+            <span>Room Code: <strong id="mp-room-code">VC-0000</strong></span>
+            <button id="mp-copy-btn">📋 Copy Code</button>
+            <button id="mp-pvp-btn">⚔️ Friendly Fire: PvP ON</button>
+            <button id="mp-leave-btn" class="mp-danger">🚪 Leave</button>
+          </div>
+          <!-- 3D Proximity Voice Chat & Walkie-Talkie Team Radio Controls -->
+          <div class="vc-bar">
+            <button id="vc-enable-btn" class="mp-accent">🎙️ Enable Voice Chat</button>
+            <button id="vc-mute-btn">🎙️ Mic: Live [N]</button>
+            <button id="vc-radio-btn">📍 Channel: 3D Proximity [P]</button>
+            <button id="vc-mode-btn">🎙️ Open Mic</button>
+            <label class="vc-vol">🔊 <span id="vc-vol-val">100%</span>
+              <input id="vc-vol-slider" type="range" min="0" max="150" value="100" />
+            </label>
+          </div>
+          <div class="mp-minigame-row">
+            <button id="mp-raid-btn" class="mp-tactical">🎯 Tactical: Spec-Ops Raid</button>
+            <button id="mp-manhunt-btn" class="mp-tactical">🕵️ Tactical: Hide &amp; Seek</button>
+            <button id="mp-airdrop-btn">📦 Call Supply Air Drop</button>
+          </div>
+          <div class="mp-minigame-row">
+            <button id="mp-dm-btn">⚔️ 3-Min PvP Deathmatch</button>
+            <button id="mp-horde-btn">🧟 Co-op Zombie Horde</button>
+          </div>
+          <div id="mp-menu-status" class="mp-menu-status">🌐 Offline (Single-Player) — Host a Room or open 🎮 Game Modes
+            Hub above!</div>
+        </div>
+
+        <div class="menu-grid">
+          <button id="open-blocks-btn" class="mp-accent">🧱 Block Inventory (90+ Blocks) [I]</button>
+          <button id="open-worlds-btn" class="mp-accent">💾 Worlds / Save &amp; Load [Ctrl+S]</button>
+          <button id="save-btn">💾 Quick Save Now</button>
+          <button id="load-btn">📂 Manage Saved Worlds</button>
+          <button id="quality-btn">✨ Graphics: Fast (60 FPS)</button>
+          <button id="res-scale-btn">🖥️ Res Scale: 100%</button>
+          <button id="fps-toggle-btn">📊 FPS Counter: ON</button>
+          <button id="weather-btn">☀️ Weather: Sunny</button>
+          <button id="mode-btn">🎨 Mode: Creative</button>
+          <button id="respawn-btn">🔄 Respawn (0,0)</button>
+          <button id="new-btn">🌍 New Infinite World</button>
+          <button id="open-controls-btn" class="mp-accent">⌨️ Controls Guide [F1]</button>
+          <button id="credits-btn">🏆 Credits</button>
+        </div>
+        <div class="slider-row">
+          <label for="render-dist-slider">🔭 Render Distance: <strong id="render-dist-val">4 chunks
+              (64m)</strong></label>
+          <input id="render-dist-slider" type="range" min="3" max="8" value="4" />
+        </div>
+        <p id="save-info" class="save-info">No saved world yet.</p>
+      </div>
+
+      <div class="controls">
+        <span><kbd>I</kbd> / <kbd>K</kbd> / <kbd>Ctrl+S</kbd></span><span>90+ Minecraft Block Catalog / Toggle 🧱 Build vs 🔫 Combat Mode / Quick Save World</span>
+        <span><kbd>O</kbd> / <kbd>E</kbd> / <kbd>X</kbd> / <kbd>G</kbd></span><span>Game Modes Hub / Morph Prop or Heist
+          Hack / 5s Time-Rewind / Drop Titan Mech</span>
+        <span><kbd>N</kbd> / <kbd>P</kbd> / <kbd>Alt</kbd></span><span>Mic Mute / Toggle 3D Proximity Voice vs Team
+          Radio / Push-to-Talk</span>
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Ctrl</kbd> or <kbd>C</kbd></span><span>Move /
+          Stealth Crouch (Fits 1-block secret vents &amp; bushes!)</span>
+        <span><kbd>Space</kbd> / <kbd>Shift</kbd></span><span>Jump, Parachute, Jetpack, Mech Dash / Sprint,
+          Descend</span>
+        <span><kbd>1</kbd>–<kbd>9</kbd> / <kbd>Wheel</kbd></span><span>In Build Mode: 9 Custom Block Slots • In Combat Mode: 6 Weapons &amp; Gadgets</span>
+        <span><kbd>Right Click</kbd> / <kbd>Middle Click</kbd></span><span>In Build Mode: Place Block / Pick Targeted Block • In Combat: ADS &amp; Alt-Fire</span>
+        <span><kbd>Left Click</kbd> / <kbd>R</kbd></span><span>In Build Mode: Break Block (or Ignite TNT!) • In Combat: Shoot / Reload</span>
+        <span><kbd>Q</kbd> / <kbd>H</kbd> / <kbd>L</kbd></span><span>Frag Grenade (or Lock Prop Rotation) / Eat Meat /
+          Flashlight</span>
+        <span><kbd>B</kbd> / <kbd>Z</kbd> / <kbd>Tab</kbd> / <kbd>F</kbd></span><span>3D Emote Wheel / 3D Ping /
+          Scoreboard &amp; Voice Mute / Pilot Aircraft or Mech</span>
+      </div>
+
+      <footer class="menu-footer">© 2026 Nilukshan | VoxelCraft</footer>
+    </div>
+  </div>
+
+  <!-- Three.js (global build) from CDN; PeerJS is loaded via CDN by multiplayer.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Game scripts (order matters: each file builds on the previous ones) -->
+  <script src="js/noise.js"></script>
+  <script src="js/blocks.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/structures.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/entity.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/mobs.js"></script>
+  <script src="js/weapons.js"></script>
+  <script src="js/vehicles.js"></script>
+  <script src="js/sky.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/inventory.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/minimap.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/multiplayer.js"></script>
+  <script src="js/modes.js"></script>
+  <script src="js/main.js"></script>
+</body>
+
+</html>
